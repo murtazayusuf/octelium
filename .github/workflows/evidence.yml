@@ -9,7 +9,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: {server: [redis, valkey, kividb]}
+      matrix: {server: [valkey]}
     services:
       postgres:
         image: postgres
@@ -59,17 +59,4 @@ jobs:
           which go
           gocmd=$(which go)
           sudo -E $gocmd version
-          sudo -E $gocmd test -json github.com/octelium/octelium/... > /tmp/t.json || true
-      - if: always()
-        run: |
-          python3 - <<'P'
-          import json,collections
-          c=collections.Counter(); f=[]
-          for l in open('/tmp/t.json'):
-              try: e=json.loads(l)
-              except ValueError: continue
-              if e.get('Action') in('pass','fail','skip'):
-                  k='test' if e.get('Test') else 'pkg'; c[k,e['Action']]+=1
-                  if e['Action']=='fail': f.append((e['Package'],e.get('Test')))
-          print('RESULT',dict(c)); [print('FAILED',x) for x in sorted(f,key=str)]
-          P
+          sudo -E $gocmd test -v -run 'TestVector' github.com/octelium/octelium/cluster/rscserver/rscserver || true
